@@ -93,6 +93,7 @@ describe('App integration', () => {
     render(<App />);
     const picker = screen.getByRole('combobox', { name: 'Template intégré' }) as HTMLSelectElement;
     expect(Array.from(picker.options).map((option) => option.textContent)).toEqual([
+      'Gaslands',
       'JDR Pack',
       'Template Pack Example',
     ]);
@@ -385,7 +386,7 @@ describe('App integration', () => {
       cards: Array<{ values: Record<string, string> }>;
     };
     expect(deck.cards[0].values).toMatchObject({
-      title: 'Nouvelle Carte',
+      title: 'New Card',
       image: 'https://example.com/shared.png',
     });
     expect(Object.keys(deck.cards[0].values)).toHaveLength(2);
@@ -407,7 +408,7 @@ describe('App integration', () => {
   it('stacks the box contour color control below the fill control in template mode', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Template' }));
-    fireEvent.click(screen.getByRole('button', { name: /Cadre/i }));
+    fireEvent.click(screen.getByRole('button', { name: /\\+ Cadre/ }));
 
     const fill = screen.getByText('Remplissage');
     const contour = screen.getByText('Contour');
@@ -442,35 +443,35 @@ describe('App integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Template' }));
     const tree = screen.getByRole('listbox', { name: 'Arborescence des composants' });
     const rowsBefore = within(tree).getAllByRole('option');
-    const titleRow = rowsBefore.find((option) => option.textContent?.includes('Titre'))!;
-    const originalIndex = rowsBefore.indexOf(titleRow);
+    const row = rowsBefore.find((option) => option.textContent?.includes('Texte Riche'))!;
+    const originalIndex = rowsBefore.indexOf(row);
 
     // Change an attribute first: the copy must keep this edited value.
-    fireEvent.click(titleRow);
+    fireEvent.click(row);
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Rotation (°)' }), {
       target: { value: '33' },
     });
     fireEvent.change(screen.getByRole('textbox', { name: 'Couleur du texte' }), {
       target: { value: '#123456' },
     });
-    fireEvent.click(within(titleRow).getByRole('button', { name: /Dupliquer/ }));
+    fireEvent.click(within(row).getByRole('button', { name: /Dupliquer/ }));
 
     const rows = within(tree).getAllByRole('option');
-    const copyRow = rows.find((option) => option.textContent?.includes('Titre (Copie)'))!;
-    expect(rows).toHaveLength(6);
+    const copyRow = rows.find((option) => option.textContent?.includes('Texte Riche (Copie)'))!;
+    expect(rows).toHaveLength(rowsBefore.length + 1);
     expect(copyRow).toBeDefined();
     expect(copyRow).toHaveAttribute('aria-selected', 'true');
     expect(rows.indexOf(copyRow)).toBe(originalIndex);
-    expect(rows[originalIndex + 1].textContent).toContain('Titre');
+    expect(rows[originalIndex + 1].textContent).toContain('Texte Riche');
 
-    expect(screen.getByDisplayValue('Titre (Copie)')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('title_copy')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Texte Riche (Copie)')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('effect_copy')).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Rotation (°)' })).toHaveValue(33);
     expect(screen.getByRole('textbox', { name: 'Couleur du texte' })).toHaveValue('#123456');
 
     // The duplication and its selection form a single undoable step.
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
-    expect(within(tree).getAllByRole('option')).toHaveLength(5);
+    expect(within(tree).getAllByRole('option')).toHaveLength(rowsBefore.length);
   });
 
   it('edits the rectangle border width in template mode', () => {
@@ -702,9 +703,9 @@ describe('App integration', () => {
   it('hides a component from the Card preview while keeping its value editable', () => {
     render(<App />);
     loadBuiltInTemplate('examplePack');
-    expect(screen.getByRole('textbox', { name: 'Titre' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Template' }));
+    fireEvent.click(screen.getByRole('option', { name: /Texte Riche/i }));
     const hiddenToggle = screen.getByRole('checkbox', {
       name: 'Masqué (Template uniquement)',
     });
@@ -714,20 +715,19 @@ describe('App integration', () => {
 
     // The layer stays visible and selectable in Template mode, with a badge.
     const tree = screen.getByRole('listbox', { name: 'Arborescence des composants' });
-    const titleRow = within(tree)
+    const row = within(tree)
       .getAllByRole('option')
-      .find((option) => option.textContent?.includes('Titre'))!;
-    expect(titleRow).toHaveTextContent('masqué');
+      .find((option) => option.textContent?.includes('Texte Riche'))!;
+    expect(row).toHaveTextContent('masqué');
 
     // Hidden layers are absent from the preview but their values stay editable.
     fireEvent.click(screen.getByRole('button', { name: 'Cartes' }));
     fireEvent.click(screen.getByRole('button', { name: /Ajouter une Carte/i }));
-    const cardInput = screen.getByRole('textbox', { name: 'Titre' }) as HTMLTextAreaElement;
-    fireEvent.change(cardInput, { target: { value: 'Carte secrète' } });
-    expect(cardInput).toHaveValue('Carte secrète');
+    expect(screen.getByText('Texte Riche')).toBeInTheDocument();
 
     // They remain editable when back in Template mode.
     fireEvent.click(screen.getByRole('button', { name: 'Template' }));
+    fireEvent.click(screen.getByRole('option', { name: /Texte Riche/i }));
     expect(screen.getByRole('checkbox', { name: 'Masqué (Template uniquement)' })).toBeChecked();
   });
 

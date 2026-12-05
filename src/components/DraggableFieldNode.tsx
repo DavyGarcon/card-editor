@@ -101,6 +101,10 @@ export const DraggableFieldNode: React.FC<DraggableNodeProps> = ({
 
   // Hidden layers are design-only: script `visible` and `hidden` both suppress
   // them in Card mode, but Template mode always draws them so they stay editable.
+  // The built-in `title` field is a system field: never rendered on canvas.
+  if (field.id === 'title') {
+    return null;
+  }
   if ((!isVisible || field.hidden) && !isDesignMode) {
     return null;
   }

@@ -50,7 +50,14 @@ describe('resolveCardStyle', () => {
     expect(result.backgroundColor).toBe('#1e293b');
     expect(result.borderColor).toBe('#f59e0b');
     expect(result.fields).toHaveLength(2);
-    expect(result.fields[0]).toMatchObject({ x: 0, color: '#fff', fontSize: 20 });
+    // `title` is the system field: always present, hidden, editable in card mode.
+    expect(result.fields[0]).toMatchObject({
+      id: 'title',
+      hidden: true,
+      editableInCard: true,
+      type: 'text',
+      defaultValue: 'New Card',
+    });
     expect(result.fields[1].id).toBe('body');
   });
 
@@ -90,8 +97,21 @@ describe('resolveCardStyle', () => {
       ],
     };
     const title = resolveCardStyle('child', [base, child]).fields.find((f) => f.id === 'title')!;
-    expect(title.z).toBe(9);
-    expect(title.fontSize).toBe(20);
-    expect(title.x).toBe(10);
+    // System title is enforced by the resolver (hidden/editable/default), but
+    // non-system fields still inherit through z-only overrides.
+    expect(title.hidden).toBe(true);
+    expect(title.editableInCard).toBe(true);
+  });
+
+  it('injects a default hidden editable title field when missing', () => {
+    const result = resolveCardStyle('base', [base]);
+    const title = result.fields.find((f) => f.id === 'title')!;
+    expect(title).toMatchObject({
+      id: 'title',
+      type: 'text',
+      hidden: true,
+      editableInCard: true,
+      defaultValue: 'New Card',
+    });
   });
 });

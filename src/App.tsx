@@ -42,7 +42,7 @@ import {
   SelectOption,
   TemplateField,
 } from './types/template';
-import { resolveCardStyle } from './utils/styleResolver';
+import { resolveCardStyle, DEFAULT_TITLE_FIELD_ID, DEFAULT_TITLE_VALUE } from './utils/styleResolver';
 import { duplicateFieldInStyle } from './utils/duplicateField';
 import { TEMPLATE_DPI, templateWidthToMm } from './utils/printSize';
 import { evaluateFieldScript } from './utils/scriptEvaluator';
@@ -127,7 +127,7 @@ function createDefaultSnapshot(): DocumentSnapshot {
     cards: [],
     activeStyleKey: template.activeStyleKey || template.styles[0]?.key || '',
     activeCardId: '',
-    selectedFieldId: 'title',
+    selectedFieldId: null,
     mode: 'card',
   };
 }
@@ -327,6 +327,7 @@ export default function App() {
   const cardFormFields = useMemo(
     () =>
       resolvedStyle.fields.filter((field) => {
+        if (field.id === DEFAULT_TITLE_FIELD_ID) return false;
         // Hidden layers are only hidden from the canvas: their values remain
         // editable in the Card Mode form.
         if (field.type !== 'image') return field.editableInCard !== false;
@@ -446,7 +447,9 @@ export default function App() {
   }, [templateFontNames]);
 
   const rawActiveStyle = pack.styles.find((s) => s.key === currentStyleKey) || pack.styles[0];
-  const selectedField = resolvedStyle.fields.find((f) => f.id === selectedFieldId) || null;
+  const selectedField =
+    resolvedStyle.fields.find((f) => f.id === selectedFieldId && f.id !== DEFAULT_TITLE_FIELD_ID) ||
+    null;
   const selectedImageSource =
     selectedField?.type === 'image'
       ? resolveImageLinkRoot(selectedField, resolvedStyle.fields)
@@ -906,6 +909,7 @@ export default function App() {
 
   // --- Card Values & Image Upload ---
   const updateCardValue = (fieldId: string, value: string) => {
+    if (!activeCard) return;
     setCards(
       (prev) =>
         prev.map((c) =>
@@ -972,7 +976,11 @@ export default function App() {
       ...snapshot(),
       cards: [
         ...cards,
-        { id: newId, styleKey: currentStyleKey, values: { title: 'Nouvelle Carte' } },
+        {
+          id: newId,
+          styleKey: currentStyleKey,
+          values: { [DEFAULT_TITLE_FIELD_ID]: DEFAULT_TITLE_VALUE },
+        },
       ],
       activeCardId: newId,
     });
@@ -1060,7 +1068,12 @@ export default function App() {
         delete values[oldId];
         return { ...card, values };
       }),
-      selectedFieldId: selectedFieldId === oldId ? newId : selectedFieldId,
+      selectedFieldId:
+        selectedFieldId === oldId
+          ? newId
+          : selectedFieldId === DEFAULT_TITLE_FIELD_ID
+            ? null
+            : selectedFieldId,
     });
   };
 
@@ -1754,7 +1767,33 @@ export default function App() {
             <>
               <h3 style={{ marginTop: 0 }}>Contenu de la Carte</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                {cardFormFields.map((field) => {
+                {(() => {
+                  const titleField = resolvedStyle.fields.find((f) => f.id === DEFAULT_TITLE_FIELD_ID);
+                  if (!titleField) return null;
+                  const value = activeCard
+                    ? (activeCard.values[DEFAULT_TITLE_FIELD_ID] ??
+                      titleField.defaultValue ??
+                      DEFAULT_TITLE_VALUE)
+                    : (titleField.defaultValue ?? DEFAULT_TITLE_VALUE);
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label htmlFor="card-field-title" style={{ fontSize: '13px', color: '#94a3b8' }}>
+                        {titleField.label || 'Titre'}
+                      </label>
+                      <textarea
+                        id="card-field-title"
+                        rows={1}
+                        value={value}
+                        disabled={!activeCard}
+                        onChange={(e) => updateCardValue(DEFAULT_TITLE_FIELD_ID, e.target.value)}
+                        style={inputStyle}
+                      />
+                    </div>
+                  );
+                })()}
+                {cardFormFields
+                  .filter((field) => field.id !== DEFAULT_TITLE_FIELD_ID)
+                  .map((field) => {
                   const sourceField =
                     field.type === 'image'
                       ? resolveImageLinkRoot(field, resolvedStyle.fields)
@@ -2046,6 +2085,7 @@ export default function App() {
                   }}
                 >
                   {[...resolvedStyle.fields]
+                    .filter((field) => field.id !== DEFAULT_TITLE_FIELD_ID)
                     .map((field, index) => ({ field, index }))
                     .sort(
                       (a, b) =>

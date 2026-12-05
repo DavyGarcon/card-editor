@@ -52,6 +52,8 @@ export async function renderCardToDataUrl(
     for (const { field } of ordered) {
       // Hidden layers are Template-mode only and must never reach PNG/PDF output.
       if (field.hidden) continue;
+      // Built-in system title is metadata only: never rendered on cards.
+      if (field.id === 'title') continue;
       const sourceField =
         field.type === 'image' ? resolveImageLinkRoot(field, style.fields) : field;
       const editable =

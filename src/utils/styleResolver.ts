@@ -1,5 +1,45 @@
 import { CardStyleDefinition, ResolvedCardStyle, TemplateField } from '../types/template';
 
+export const DEFAULT_TITLE_FIELD_ID = 'title';
+export const DEFAULT_TITLE_VALUE = 'New Card';
+
+function ensureDefaultTitleField(fields: TemplateField[]): TemplateField[] {
+  const existing = fields.find((field) => field.id === DEFAULT_TITLE_FIELD_ID);
+  if (existing) {
+    // Keep the field present but enforce the system behavior requested for it.
+    return fields.map((field) =>
+      field.id === DEFAULT_TITLE_FIELD_ID
+        ? {
+            ...field,
+            type: 'text',
+            label: field.label || 'Titre',
+            defaultValue:
+              typeof field.defaultValue === 'string' && field.defaultValue.length > 0
+                ? field.defaultValue
+                : DEFAULT_TITLE_VALUE,
+            hidden: true,
+            editableInCard: true,
+          }
+        : field,
+    );
+  }
+  return [
+    {
+      id: DEFAULT_TITLE_FIELD_ID,
+      label: 'Titre',
+      type: 'text',
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      defaultValue: DEFAULT_TITLE_VALUE,
+      hidden: true,
+      editableInCard: true,
+    },
+    ...fields,
+  ];
+}
+
 /**
  * Resolves a style by recursively merging parent styles defined via `basedOn`.
  * Child fields with the same `id` override parent fields; new child fields are appended.
@@ -26,7 +66,7 @@ export function resolveCardStyle(
         height: 525,
         backgroundColor: '#1e293b',
         borderColor: '#f59e0b',
-        fields: [],
+        fields: ensureDefaultTitleField([]),
       };
     }
     throw new Error(`Le style "${styleKey}" est absent du template chargé.`);
@@ -40,7 +80,7 @@ export function resolveCardStyle(
       height: current.height ?? 525,
       backgroundColor: current.backgroundColor ?? '#1e293b',
       borderColor: current.borderColor ?? '#f59e0b',
-      fields: current.fields.map((f) => ({ ...f })),
+      fields: ensureDefaultTitleField(current.fields.map((f) => ({ ...f }))),
     };
   }
 
@@ -69,6 +109,6 @@ export function resolveCardStyle(
     height: current.height ?? parent.height,
     backgroundColor: current.backgroundColor ?? parent.backgroundColor,
     borderColor: current.borderColor ?? parent.borderColor,
-    fields: Array.from(mergedFieldsMap.values()),
+    fields: ensureDefaultTitleField(Array.from(mergedFieldsMap.values())),
   };
 }
