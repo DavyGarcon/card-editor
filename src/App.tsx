@@ -31,6 +31,7 @@ import {
   GitBranch,
   Copy,
   SquareCheck,
+  HelpCircle,
 } from 'lucide-react';
 import {
   CardStyleDefinition,
@@ -1362,6 +1363,21 @@ export default function App() {
           }}
         >
           <Layers size={20} color="#f59e0b" /> Card Editor
+          <a
+            href="https://github.com/DavyGarcon/card-editor"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Aide et code source sur GitHub"
+            aria-label="Aide et code source sur GitHub"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              marginLeft: 'auto',
+              color: '#94a3b8',
+            }}
+          >
+            <HelpCircle size={18} />
+          </a>
         </div>
 
         {/* Mode Toggle */}
